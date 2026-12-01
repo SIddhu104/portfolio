@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { ArrowRight, Download, Mail, ExternalLink } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/Icons";
 import { IProfile, IProject } from "@/types";
+import { getThumbnailStyle, isImageThumbnail } from "@/lib/thumbnail";
 
 // Dynamically import 3D Scene to optimize initial page hydration
 const HeroScene = dynamic(() => import("@/components/3d/HeroScene"), {
@@ -196,11 +197,18 @@ export default function HeroSection({
                 <div
                   onClick={() => onOpenProjectModal(primaryFeatured)}
                   className="relative rounded-2xl overflow-hidden p-6 cursor-pointer border border-white/20 transition-all duration-300 hover:scale-[1.02] shadow-[0_12px_40px_-10px_rgba(139,92,246,0.3)] flex flex-col justify-between min-h-[200px]"
-                  style={{
-                    background:
-                      "radial-gradient(circle at 30% 30%, rgba(139, 92, 246, 0.45), rgba(59, 130, 246, 0.25) 50%, rgba(13, 14, 18, 0.9) 100%)",
-                  }}
+                  style={
+                    isImageThumbnail(primaryFeatured.thumbnail)
+                      ? getThumbnailStyle(primaryFeatured.thumbnail)
+                      : {
+                          background:
+                            "radial-gradient(circle at 30% 30%, rgba(139, 92, 246, 0.45), rgba(59, 130, 246, 0.25) 50%, rgba(13, 14, 18, 0.9) 100%)",
+                        }
+                  }
                 >
+                  {isImageThumbnail(primaryFeatured.thumbnail) && (
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0d0e12]/95 via-[#0d0e12]/65 to-[#0d0e12]/35" />
+                  )}
                   <div className="relative z-10">
                     <span className="text-xs font-mono tracking-wider text-purple-300 uppercase block font-semibold">
                       [{primaryFeatured.title}] &mdash; {primaryFeatured.subtitle || "Highlighted Project"}

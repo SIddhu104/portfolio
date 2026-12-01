@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { --bg: 251 247 245; --ink: 23 21 26; --muted: 117 110 110; --blush: 247 196 180; --coral: 226 138 117; }
+html { background: rgb(var(--bg)); color: rgb(var(--ink)); scroll-behavior: auto; }
+body { font-family: var(--font-sans), system-ui, sans-serif; overflow-x: hidden; }
+::selection { background: rgb(var(--blush)); }
+:focus-visible { outline: 2px solid rgb(var(--coral)); outline-offset: 3px; }
+
+@layer components {
+  .input { @apply w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-ink; }
+  .btn { @apply inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm text-bg shadow-lg shadow-ink/20 transition hover:-translate-y-0.5; }
+  .btn-o { @apply inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white/70 px-5 py-2.5 text-sm transition hover:-translate-y-0.5; }
+}
+@keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+.marquee { animation: marquee 35s linear infinite; }
+.marquee.rev { animation-direction: reverse; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }

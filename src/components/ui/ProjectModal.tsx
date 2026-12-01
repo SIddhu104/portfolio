@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { IProject } from "@/types";
+import { getThumbnailStyle } from "@/lib/thumbnail";
 import { X, ExternalLink, CheckCircle, Sparkles, Layers } from "lucide-react";
 import { GithubIcon } from "@/components/ui/Icons";
 
@@ -39,12 +40,7 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
         {/* Header Banner */}
         <div
           className="h-44 sm:h-52 w-full rounded-2xl relative overflow-hidden p-6 sm:p-8 flex flex-col justify-end mb-6"
-          style={{
-            background:
-              project.thumbnail && project.thumbnail.startsWith("linear-gradient")
-                ? project.thumbnail
-                : "linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%)",
-          }}
+          style={getThumbnailStyle(project.thumbnail)}
         >
           <div className="absolute top-4 left-4 flex gap-2">
             <span className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-xs font-mono text-white/90 border border-white/10">

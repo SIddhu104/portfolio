@@ -24,8 +24,15 @@ import {
   Search,
   FileText,
   Upload,
+  Image as ImageIcon,
 } from "lucide-react";
 import { IProfile, IProject, ISkill, ITimeline, IContactMessage, IWebsiteSettings } from "@/types";
+import {
+  DEFAULT_PROJECT_GRADIENT,
+  PROJECT_GRADIENT_PRESETS,
+  getThumbnailStyle,
+  isImageThumbnail,
+} from "@/lib/thumbnail";
 
 type AdminTab = "overview" | "profile" | "projects" | "skills" | "timeline" | "messages" | "settings";
 
@@ -69,6 +76,8 @@ export default function AdminDashboardPage() {
   const [sendingReply, setSendingReply] = useState(false);
   const [uploadingResume, setUploadingResume] = useState(false);
   const [resumeUploadNotice, setResumeUploadNotice] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingProjectImage, setUploadingProjectImage] = useState(false);
 
   const showNotification = (text: string, type: "success" | "error" = "success") => {
     setNotice({ type, text });
@@ -110,6 +119,82 @@ export default function AdminDashboardPage() {
       showNotification(err instanceof Error ? err.message : "Upload failed", "error");
     } finally {
       setUploadingResume(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleUploadProfileImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      const res = await fetch("/api/upload/profile", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to upload profile photo");
+      }
+
+      if (profile) {
+        setProfile({ ...profile, avatarUrl: data.url });
+      }
+      showNotification("Profile photo uploaded successfully!");
+    } catch (err: unknown) {
+      showNotification(err instanceof Error ? err.message : "Upload failed", "error");
+    } finally {
+      setUploadingAvatar(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleRemoveProfileImage = async () => {
+    if (!profile) return;
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatarUrl: "" }),
+      });
+      if (!res.ok) throw new Error("Failed to remove profile photo");
+      setProfile({ ...profile, avatarUrl: "" });
+      showNotification("Profile photo removed — showing default SK avatar.");
+    } catch (err: unknown) {
+      showNotification(err instanceof Error ? err.message : "Failed to remove photo", "error");
+    }
+  };
+
+  const handleUploadProjectImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !editingProject) return;
+
+    setUploadingProjectImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      const res = await fetch("/api/upload/project-image", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to upload project image");
+      }
+
+      setEditingProject({ ...editingProject, thumbnail: data.url });
+      showNotification("Project image uploaded! Click Save Project to apply.");
+    } catch (err: unknown) {
+      showNotification(err instanceof Error ? err.message : "Upload failed", "error");
+    } finally {
+      setUploadingProjectImage(false);
       e.target.value = "";
     }
   };
@@ -959,6 +1044,83 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
+              {/* Profile Photo Upload Manager */}
+              <div className="p-5 rounded-2xl bg-purple-950/20 border border-purple-500/25 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-purple-300 font-mono text-xs font-bold uppercase">
+                    <ImageIcon className="w-4 h-4" />
+                    <span>Profile Photo (About Section)</span>
+                  </div>
+                  <span className="text-[11px] font-mono text-zinc-400">
+                    Active:{" "}
+                    <span className="text-white font-semibold">
+                      {profile.avatarUrl ? "Custom Image" : "Default SK Avatar"}
+                    </span>
+                  </span>
+                </div>
+
+                <div className="p-4 rounded-xl bg-black/40 border border-dashed border-purple-500/40 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 rounded-2xl overflow-hidden bg-zinc-900 border border-white/15 flex items-center justify-center shrink-0">
+                      {profile.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={profile.avatarUrl}
+                          alt={profile.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-purple-600 to-cyan-400 p-0.5">
+                          <div className="w-full h-full rounded-full bg-[#0d0e12] flex items-center justify-center text-sm font-bold font-mono text-white">
+                            SK
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="text-xs font-semibold text-white">
+                        {profile.avatarUrl ? "Custom Profile Image Active" : "Default SK Avatar Active"}
+                      </div>
+                      <p className="text-[11px] text-zinc-400 mt-0.5">
+                        Upload JPG, PNG, or WebP (max 5MB). Leave empty to display the default &quot;SK&quot; avatar.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                    <label
+                      className={`cursor-pointer inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-mono font-semibold transition-all w-full sm:w-auto ${
+                        uploadingAvatar
+                          ? "bg-zinc-700 text-zinc-400 cursor-not-allowed"
+                          : "bg-purple-500 text-white hover:bg-purple-400 shadow-md"
+                      }`}
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingAvatar ? "Uploading..." : "Upload Photo"}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                        disabled={uploadingAvatar}
+                        onChange={handleUploadProfileImage}
+                        className="hidden"
+                      />
+                    </label>
+
+                    {profile.avatarUrl && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveProfileImage}
+                        className="px-3 py-2 rounded-xl glass-pill text-xs font-mono text-rose-300 hover:text-white hover:bg-rose-500/20"
+                        title="Remove photo and revert to SK avatar"
+                      >
+                        Reset SK
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               {/* Resume Upload & Link Manager */}
               <div className="p-5 rounded-2xl bg-cyan-950/20 border border-cyan-500/25 space-y-4">
                 <div className="flex items-center justify-between">
@@ -1118,7 +1280,7 @@ export default function AdminDashboardPage() {
                     <div className="flex items-start gap-4">
                       <div
                         className="w-12 h-12 rounded-xl shrink-0 border border-white/10"
-                        style={{ background: proj.thumbnail }}
+                        style={getThumbnailStyle(proj.thumbnail)}
                       />
                       <div>
                         <div className="flex items-center gap-2">
@@ -1888,6 +2050,82 @@ export default function AdminDashboardPage() {
                   placeholder="AI question generation, Responsive UI, JWT auth"
                   className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white font-mono"
                 />
+              </div>
+
+              {/* Project Thumbnail Image Upload or Default Color Gradient */}
+              <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/10 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-mono uppercase text-zinc-400">
+                    Project Cover Image / Default Color
+                  </label>
+                  <span className="text-[11px] font-mono text-zinc-400">
+                    {isImageThumbnail(editingProject.thumbnail) ? "Custom Image" : "Default Gradient Color"}
+                  </span>
+                </div>
+
+                <div
+                  className="h-28 w-full rounded-xl border border-white/15 relative overflow-hidden flex items-end p-3"
+                  style={getThumbnailStyle(editingProject.thumbnail)}
+                >
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                  <span className="relative z-10 text-[11px] font-mono text-white/90">
+                    {editingProject.title || "Project Cover Preview"}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <label
+                    className={`cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-mono font-semibold transition-all ${
+                      uploadingProjectImage
+                        ? "bg-zinc-700 text-zinc-400 cursor-not-allowed"
+                        : "bg-cyan-500 text-black hover:bg-cyan-400"
+                    }`}
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{uploadingProjectImage ? "Uploading..." : "Upload Project Image"}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                      disabled={uploadingProjectImage}
+                      onChange={handleUploadProjectImage}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {isImageThumbnail(editingProject.thumbnail) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingProject({
+                          ...editingProject,
+                          thumbnail: DEFAULT_PROJECT_GRADIENT,
+                        })
+                      }
+                      className="px-3 py-2 rounded-xl glass-pill text-xs font-mono text-zinc-300 hover:text-white"
+                    >
+                      Use Default Color
+                    </button>
+                  )}
+
+                  <div className="flex items-center gap-1.5 ml-auto">
+                    {PROJECT_GRADIENT_PRESETS.map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        title={preset.label}
+                        onClick={() =>
+                          setEditingProject({ ...editingProject, thumbnail: preset.value })
+                        }
+                        className="w-6 h-6 rounded-lg border border-white/25 hover:scale-110 transition-transform"
+                        style={{ background: preset.value }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <p className="text-[10px] font-mono text-zinc-500">
+                  If no image is uploaded, the project card keeps its default gradient color automatically.
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

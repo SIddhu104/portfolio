@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { IProject } from "@/types";
+import { getThumbnailStyle, isImageThumbnail } from "@/lib/thumbnail";
 import { ExternalLink, ArrowRight, Layers, Sparkles, CheckCircle2 } from "lucide-react";
 import { GithubIcon } from "@/components/ui/Icons";
 
@@ -70,12 +71,10 @@ export default function ProjectsSection({
               <div>
                 <div
                   className="h-44 w-full relative overflow-hidden p-6 flex flex-col justify-between"
-                  style={{
-                    background:
-                      project.thumbnail && project.thumbnail.startsWith("linear-gradient")
-                        ? project.thumbnail
-                        : "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #0f172a 100%)",
-                  }}
+                  style={getThumbnailStyle(
+                    project.thumbnail,
+                    "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #0f172a 100%)"
+                  )}
                 >
                   <div className="flex items-center justify-between z-10">
                     <span className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[11px] font-mono text-white/90 border border-white/10">
@@ -99,7 +98,13 @@ export default function ProjectsSection({
                   </div>
 
                   {/* Aesthetic gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0d0e12] via-transparent to-transparent opacity-80" />
+                  <div
+                    className={`absolute inset-0 bg-gradient-to-t from-[#0d0e12] ${
+                      isImageThumbnail(project.thumbnail)
+                        ? "via-[#0d0e12]/45 to-black/25 opacity-95"
+                        : "via-transparent to-transparent opacity-80"
+                    }`}
+                  />
                 </div>
 
                 {/* Card Content */}
