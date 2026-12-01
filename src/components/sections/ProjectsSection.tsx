@@ -1,9 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { IProject } from "@/types";
 import { getThumbnailStyle, isImageThumbnail } from "@/lib/thumbnail";
-import { ExternalLink, ArrowRight, Layers, Sparkles, CheckCircle2 } from "lucide-react";
+import {
+  ExternalLink,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+  CheckCircle2,
+} from "lucide-react";
 import { GithubIcon } from "@/components/ui/Icons";
 
 interface ProjectsSectionProps {
@@ -16,19 +23,36 @@ export default function ProjectsSection({
   onOpenProjectModal,
 }: ProjectsSectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>("All");
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const categoryScrollerRef = useRef<HTMLDivElement>(null);
+  const categories = Array.from(new Set(projects.flatMap((project) => project.categories || [])));
+  const categoryKey = categories.join("\u0000");
 
-  const categories = [
-    "All",
-    "MERN Stack",
-    "Next.js",
-    "AI / Gen-AI",
-    "Full Stack",
-  ];
+  useEffect(() => {
+    const scroller = categoryScrollerRef.current;
+    if (!scroller) return;
+
+    const updateScrollButtons = () => {
+      setCanScrollLeft(scroller.scrollLeft > 0);
+      setCanScrollRight(scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1);
+    };
+
+    updateScrollButtons();
+    scroller.addEventListener("scroll", updateScrollButtons);
+    const observer = new ResizeObserver(updateScrollButtons);
+    observer.observe(scroller);
+
+    return () => {
+      scroller.removeEventListener("scroll", updateScrollButtons);
+      observer.disconnect();
+    };
+  }, [categoryKey]);
 
   const filteredProjects =
     activeCategory === "All"
       ? projects
-      : projects.filter((p) => p.category === activeCategory);
+      : projects.filter((project) => project.categories?.includes(activeCategory));
 
   return (
     <section id="projects" className="py-24 border-t border-white/[0.08] relative">
@@ -43,20 +67,46 @@ export default function ProjectsSection({
           </div>
 
           {/* Category Filter Pills */}
-          <div className="flex flex-wrap items-center gap-2">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-4 py-1.5 rounded-full text-xs font-mono transition-all ${
-                  activeCategory === cat
-                    ? "bg-white text-black font-semibold shadow-md"
-                    : "glass-pill text-zinc-400 hover:text-white hover:bg-white/[0.08]"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+          <div className="flex min-w-0 w-full items-center gap-2 md:w-[58%]">
+            <button
+              type="button"
+              onClick={() => categoryScrollerRef.current?.scrollBy({ left: -180, behavior: "smooth" })}
+              disabled={!canScrollLeft}
+              aria-hidden={!canScrollLeft}
+              aria-label="Scroll categories left"
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full glass-pill text-zinc-300 transition-opacity ${
+                canScrollLeft ? "opacity-100 hover:text-white" : "invisible opacity-0"
+              }`}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <div ref={categoryScrollerRef} className="category-carousel flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1">
+              {["All", ...categories].map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setActiveCategory(cat)}
+                  className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-mono transition-all ${
+                    activeCategory === cat
+                      ? "bg-white text-black font-semibold shadow-md"
+                      : "glass-pill text-zinc-400 hover:text-white hover:bg-white/[0.08]"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => categoryScrollerRef.current?.scrollBy({ left: 180, behavior: "smooth" })}
+              disabled={!canScrollRight}
+              aria-hidden={!canScrollRight}
+              aria-label="Scroll categories right"
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full glass-pill text-zinc-300 transition-opacity ${
+                canScrollRight ? "opacity-100 hover:text-white" : "invisible opacity-0"
+              }`}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
         </div>
 
@@ -76,10 +126,17 @@ export default function ProjectsSection({
                     "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #0f172a 100%)"
                   )}
                 >
-                  <div className="flex items-center justify-between z-10">
-                    <span className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[11px] font-mono text-white/90 border border-white/10">
-                      {project.category}
-                    </span>
+                  <div className="flex items-start justify-between gap-2 z-10">
+                    <div className="flex flex-wrap gap-1.5">
+                      {project.categories?.map((category) => (
+                        <span
+                          key={category}
+                          className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[11px] font-mono text-white/90 border border-white/10"
+                        >
+                          {category}
+                        </span>
+                      ))}
+                    </div>
                     {project.isFeatured && (
                       <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-500/30 backdrop-blur-md text-[11px] font-mono text-purple-200 border border-purple-400/30">
                         <Sparkles className="w-3 h-3 text-purple-300" />

@@ -23,7 +23,7 @@ export interface IProject {
   description: string;
   longDescription?: string;
   thumbnail: string;
-  category: "MERN Stack" | "Next.js" | "React.js" | "Full Stack" | "AI / Gen-AI" | "Other";
+  categories: string[];
   technologies: string[];
   features: string[];
   githubUrl?: string;

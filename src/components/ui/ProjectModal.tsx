@@ -3,7 +3,7 @@
 import React, { useEffect } from "react";
 import { IProject } from "@/types";
 import { getThumbnailStyle } from "@/lib/thumbnail";
-import { X, ExternalLink, CheckCircle, Sparkles, Layers } from "lucide-react";
+import { X, ExternalLink, CheckCircle, Sparkles } from "lucide-react";
 import { GithubIcon } from "@/components/ui/Icons";
 
 interface ProjectModalProps {
@@ -42,10 +42,15 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
           className="h-44 sm:h-52 w-full rounded-2xl relative overflow-hidden p-6 sm:p-8 flex flex-col justify-end mb-6"
           style={getThumbnailStyle(project.thumbnail)}
         >
-          <div className="absolute top-4 left-4 flex gap-2">
-            <span className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-xs font-mono text-white/90 border border-white/10">
-              {project.category}
-            </span>
+          <div className="absolute top-4 left-4 right-4 flex flex-wrap gap-2">
+            {project.categories?.map((category) => (
+              <span
+                key={category}
+                className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-xs font-mono text-white/90 border border-white/10"
+              >
+                {category}
+              </span>
+            ))}
             {project.isFeatured && (
               <span className="flex items-center gap-1 px-3 py-1 rounded-full bg-purple-500/40 backdrop-blur-md text-xs font-mono text-purple-200 border border-purple-400/40">
                 <Sparkles className="w-3 h-3" />

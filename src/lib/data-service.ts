@@ -34,6 +34,21 @@ let memoryMessages: IContactMessage[] = [
 
 let hasSeeded = false;
 
+type ProjectRecord = Partial<IProject> & { category?: string | string[] };
+
+function normalizeProject(project: ProjectRecord): IProject {
+  const { category: legacyCategory, ...projectData } = project;
+  const categories =
+    project.categories ??
+    (typeof legacyCategory === "string"
+      ? [legacyCategory]
+      : Array.isArray(legacyCategory)
+        ? legacyCategory
+        : []);
+
+  return { ...projectData, categories } as IProject;
+}
+
 export async function ensureDatabaseSeeded() {
   const db = await connectDB();
   if (!db || hasSeeded) return;
@@ -107,26 +122,28 @@ export async function getProjectsData(onlyPublished = true): Promise<IProject[]>
     await ensureDatabaseSeeded();
     const query = onlyPublished ? { isPublished: true } : {};
     const docs = await Project.find(query).sort({ order: 1, createdAt: -1 }).lean();
-    return JSON.parse(JSON.stringify(docs));
+    return JSON.parse(JSON.stringify(docs)).map(normalizeProject);
   }
   const projs = onlyPublished ? memoryProjects.filter((p) => p.isPublished) : memoryProjects;
-  return projs.sort((a, b) => a.order - b.order);
+  return projs.sort((a, b) => a.order - b.order).map(normalizeProject);
 }
 
 export async function getProjectById(id: string): Promise<IProject | null> {
   const db = await connectDB();
   if (db) {
     const doc = await Project.findById(id).lean();
-    return doc ? JSON.parse(JSON.stringify(doc)) : null;
+    return doc ? normalizeProject(JSON.parse(JSON.stringify(doc))) : null;
   }
-  return memoryProjects.find((p) => p._id === id) || null;
+  const project = memoryProjects.find((p) => p._id === id);
+  return project ? normalizeProject(project) : null;
 }
 
 export async function createProject(data: Partial<IProject>): Promise<IProject> {
+  const categories = data.categories?.length ? data.categories : ["MERN Stack"];
   const db = await connectDB();
   if (db) {
-    const doc = await Project.create(data);
-    return JSON.parse(JSON.stringify(doc));
+    const doc = await Project.create({ ...data, categories });
+    return normalizeProject(JSON.parse(JSON.stringify(doc)));
   }
   const newProj: IProject = {
     _id: `mem_proj_${Date.now()}`,
@@ -135,7 +152,7 @@ export async function createProject(data: Partial<IProject>): Promise<IProject> 
     description: data.description || "",
     longDescription: data.longDescription || "",
     thumbnail: data.thumbnail || "linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)",
-    category: data.category || "MERN Stack",
+    categories,
     technologies: data.technologies || [],
     features: data.features || [],
     githubUrl: data.githubUrl || "",
@@ -151,14 +168,17 @@ export async function createProject(data: Partial<IProject>): Promise<IProject> 
 }
 
 export async function updateProject(id: string, data: Partial<IProject>): Promise<IProject | null> {
+  const normalizedData = data.categories
+    ? { ...data, categories: data.categories }
+    : data;
   const db = await connectDB();
   if (db) {
-    const doc = await Project.findByIdAndUpdate(id, { $set: data }, { new: true }).lean();
-    return doc ? JSON.parse(JSON.stringify(doc)) : null;
+    const doc = await Project.findByIdAndUpdate(id, { $set: normalizedData }, { new: true }).lean();
+    return doc ? normalizeProject(JSON.parse(JSON.stringify(doc))) : null;
   }
   const idx = memoryProjects.findIndex((p) => p._id === id);
   if (idx !== -1) {
-    memoryProjects[idx] = { ...memoryProjects[idx], ...data };
+    memoryProjects[idx] = { ...memoryProjects[idx], ...normalizedData };
     return memoryProjects[idx];
   }
   return null;
@@ -173,6 +193,20 @@ export async function deleteProject(id: string): Promise<boolean> {
   const initialLen = memoryProjects.length;
   memoryProjects = memoryProjects.filter((p) => p._id !== id);
   return memoryProjects.length < initialLen;
+}
+
+export async function removeProjectCategory(category: string): Promise<void> {
+  const db = await connectDB();
+  if (db) {
+    await Project.updateMany({ categories: category }, { $pull: { categories: category } });
+    await Project.collection.updateMany({ category }, { $unset: { category: "" } });
+    return;
+  }
+
+  memoryProjects = memoryProjects.map((project) => ({
+    ...project,
+    categories: project.categories.filter((item) => item !== category),
+  }));
 }
 
 export async function getSkillsData(onlyEnabled = true): Promise<ISkill[]> {

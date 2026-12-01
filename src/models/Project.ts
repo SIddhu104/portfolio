@@ -10,11 +10,7 @@ const ProjectSchema = new Schema<IProjectDoc>(
     description: { type: String, required: true },
     longDescription: { type: String },
     thumbnail: { type: String, required: true },
-    category: {
-      type: String,
-      enum: ["MERN Stack", "Next.js", "React.js", "Full Stack", "AI / Gen-AI", "Other"],
-      default: "MERN Stack",
-    },
+    categories: { type: [String], default: undefined },
     technologies: { type: [String], default: [] },
     features: { type: [String], default: [] },
     githubUrl: { type: String, default: "" },

@@ -6,6 +6,7 @@ import {
   getProjectById,
   updateProject,
   deleteProject,
+  removeProjectCategory,
 } from "@/lib/data-service";
 
 export async function GET(req: NextRequest) {
@@ -87,6 +88,12 @@ export async function DELETE(req: NextRequest) {
     }
 
     const searchParams = req.nextUrl.searchParams;
+    const category = searchParams.get("category")?.trim();
+    if (category) {
+      await removeProjectCategory(category);
+      return NextResponse.json({ success: true });
+    }
+
     let id = searchParams.get("id");
     if (!id) {
       try {

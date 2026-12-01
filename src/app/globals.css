@@ -54,6 +54,12 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #373b4d;
 }
+.category-carousel {
+  scrollbar-width: none;
+}
+.category-carousel::-webkit-scrollbar {
+  display: none;
+}
 
 /* ─── Custom Keyframe Animations ─────────────────────────────── */
 @keyframes float {

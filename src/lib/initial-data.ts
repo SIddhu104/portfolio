@@ -28,7 +28,7 @@ export const initialProjects: IProject[] = [
     description: "An AI-driven platform that generates dynamic, role-specific interview questions by parsing candidates' resumes and job descriptions using Google Gemini API.",
     longDescription: "Engineered an AI-driven interview preparation system with automated resume parsing, real-time evaluation feedback, and low-latency interaction. Built with a responsive React/Vite interface and robust Node.js backend managing complex state transitions and streaming API integrations.",
     thumbnail: "linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%)",
-    category: "AI / Gen-AI",
+    categories: ["AI / Gen-AI", "MERN Stack"],
     technologies: ["MERN Stack", "Gemini API", "React.js", "Node.js", "Express", "MongoDB", "Tailwind CSS"],
     features: [
       "Dynamic AI interview generation based on custom resume & JD uploads",
@@ -49,7 +49,7 @@ export const initialProjects: IProject[] = [
     description: "An end-to-end e-commerce platform for computer hardware, laptops, and peripherals with persistent shopping cart, inventory management, and secure checkout.",
     longDescription: "Developed a comprehensive full-stack e-commerce web platform for IT hardware. Features dynamic product filtering, persistent cart storage, safe transactional order pipelines, and an intuitive user experience geared toward high conversion rates.",
     thumbnail: "linear-gradient(135deg, #06b6d4 0%, #3b82f6 50%, #6366f1 100%)",
-    category: "Full Stack",
+    categories: ["Full Stack", "MERN Stack"],
     technologies: ["JavaScript", "Python (Flask)", "MySQL", "Node.js", "REST APIs", "Tailwind CSS"],
     features: [
       "Dynamic product catalog with multi-facet filtering and real-time search",
@@ -70,7 +70,7 @@ export const initialProjects: IProject[] = [
     description: "A production-grade developer portfolio featuring a dark futuristic theme, glassmorphism cards, interactive components, and a private admin management dashboard.",
     longDescription: "Developed a showcase web application featuring responsive glassmorphic cards, contact messaging, and a private admin panel for content management, built with modern JavaScript and React.",
     thumbnail: "linear-gradient(135deg, #8b5cf6 0%, #6366f1 50%, #3b82f6 100%)",
-    category: "Full Stack",
+    categories: ["Full Stack", "React.js", "Next.js"],
     technologies: ["React.js", "Node.js", "MongoDB", "Tailwind CSS", "Next.js (Learning Phase)"],
     features: [
       "Responsive glassmorphism UI with dark futuristic styling",

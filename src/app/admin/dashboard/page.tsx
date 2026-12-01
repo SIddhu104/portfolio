@@ -25,6 +25,7 @@ import {
   FileText,
   Upload,
   Image as ImageIcon,
+  X,
 } from "lucide-react";
 import { IProfile, IProject, ISkill, ITimeline, IContactMessage, IWebsiteSettings } from "@/types";
 import {
@@ -57,6 +58,7 @@ export default function AdminDashboardPage() {
   // Form modal states
   const [editingProject, setEditingProject] = useState<Partial<IProject> | null>(null);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+  const [newProjectCategory, setNewProjectCategory] = useState("");
 
   const [editingSkill, setEditingSkill] = useState<Partial<ISkill> | null>(null);
   const [isSkillModalOpen, setIsSkillModalOpen] = useState(false);
@@ -78,6 +80,12 @@ export default function AdminDashboardPage() {
   const [resumeUploadNotice, setResumeUploadNotice] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingProjectImage, setUploadingProjectImage] = useState(false);
+  const projectCategories = Array.from(
+    new Set([
+      ...projects.flatMap((project) => project.categories || []),
+      ...(editingProject?.categories || []),
+    ])
+  );
 
   const showNotification = (text: string, type: "success" | "error" = "success") => {
     setNotice({ type, text });
@@ -323,6 +331,50 @@ export default function AdminDashboardPage() {
       loadDashboardData();
     } catch (err: unknown) {
       showNotification(err instanceof Error ? err.message : "Error saving project", "error");
+    }
+  };
+
+  const addProjectCategory = () => {
+    const category = newProjectCategory.trim();
+    if (!editingProject || !category) return;
+    if (category.toLowerCase() === "all") {
+      showNotification("All is reserved for the category filter.", "error");
+      return;
+    }
+
+    const categories = editingProject.categories || [];
+    if (!categories.some((existing) => existing.toLowerCase() === category.toLowerCase())) {
+      setEditingProject({ ...editingProject, categories: [...categories, category] });
+    }
+    setNewProjectCategory("");
+  };
+
+  const handleRemoveProjectCategory = async (category: string) => {
+    if (!confirm(`Remove "${category}" from all projects?`)) return;
+
+    try {
+      const res = await fetch(`/api/projects?category=${encodeURIComponent(category)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to remove category");
+
+      setProjects((currentProjects) =>
+        currentProjects.map((project) => ({
+          ...project,
+          categories: project.categories.filter((item) => item !== category),
+        }))
+      );
+      setEditingProject((currentProject) =>
+        currentProject
+          ? {
+              ...currentProject,
+              categories: (currentProject.categories || []).filter((item) => item !== category),
+            }
+          : currentProject
+      );
+      showNotification(`Category "${category}" removed from all projects.`);
+    } catch (err: unknown) {
+      showNotification(err instanceof Error ? err.message : "Failed to remove category", "error");
     }
   };
 
@@ -787,7 +839,7 @@ export default function AdminDashboardPage() {
                       subtitle: "",
                       description: "",
                       longDescription: "",
-                      category: "MERN Stack",
+                      categories: ["MERN Stack"],
                       thumbnail: "linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)",
                       technologies: [],
                       features: [],
@@ -1251,7 +1303,7 @@ export default function AdminDashboardPage() {
                     subtitle: "",
                     description: "",
                     longDescription: "",
-                    category: "MERN Stack",
+                    categories: ["MERN Stack"],
                     thumbnail: "linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)",
                     technologies: ["React.js", "Node.js", "MongoDB"],
                     features: ["Interactive user interface", "RESTful API backend"],
@@ -1295,7 +1347,7 @@ export default function AdminDashboardPage() {
                             {proj.isPublished ? "Published" : "Draft"}
                           </span>
                           <span className="text-[11px] font-mono text-zinc-500">
-                            [{proj.category}]
+                            [{(proj.categories || []).join(", ")}]
                           </span>
                         </div>
                         <p className="text-xs text-zinc-400 mt-1 line-clamp-1 max-w-xl">
@@ -1936,41 +1988,85 @@ export default function AdminDashboardPage() {
             </h2>
 
             <form onSubmit={handleSaveProject} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-mono uppercase text-zinc-400 mb-1">
-                    Title *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editingProject.title || ""}
-                    onChange={(e) => setEditingProject({ ...editingProject, title: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white font-mono"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-mono uppercase text-zinc-400 mb-1">
+                  Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editingProject.title || ""}
+                  onChange={(e) => setEditingProject({ ...editingProject, title: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white font-mono"
+                />
+              </div>
 
-                <div>
-                  <label className="block text-xs font-mono uppercase text-zinc-400 mb-1">
-                    Category
+              <div>
+                <label className="block text-xs font-mono uppercase text-zinc-400 mb-1">
+                  Categories
+                </label>
+                <div className="grid max-h-[148px] grid-cols-2 gap-2 overflow-y-auto rounded-xl border border-white/10 bg-white/[0.03] p-3 pr-2 sm:grid-cols-4 lg:grid-cols-5">
+                  {projectCategories.map((category) => (
+                    <div
+                      key={category}
+                      className="flex h-9 min-w-0 items-center justify-between gap-1 rounded-lg border border-white/[0.08] bg-white/[0.02] px-2 text-xs font-mono text-zinc-300 hover:bg-white/[0.05]"
+                    >
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={editingProject.categories?.includes(category) || false}
+                          onChange={(e) => {
+                            const currentCategories = editingProject.categories || [];
+                            const categories = e.target.checked
+                              ? [...currentCategories, category]
+                              : currentCategories.filter((item) => item !== category);
+                            setEditingProject({ ...editingProject, categories });
+                          }}
+                          className="h-4 w-4 shrink-0 accent-cyan-400"
+                        />
+                        <span className="truncate">{category}</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveProjectCategory(category)}
+                        className="shrink-0 rounded-full p-1 text-zinc-500 hover:bg-rose-500/15 hover:text-rose-300"
+                        aria-label={`Remove ${category} from all projects`}
+                        title={`Remove ${category} from all projects`}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {projectCategories.length === 0 && (
+                    <span className="col-span-full text-xs text-zinc-500">No categories yet. Add one below.</span>
+                  )}
+                </div>
+                <div className="mt-2">
+                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">
+                    Add category
                   </label>
-                  <select
-                    value={editingProject.category || "MERN Stack"}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        category: e.target.value as IProject["category"],
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white font-mono"
-                  >
-                    <option value="MERN Stack">MERN Stack</option>
-                    <option value="Next.js">Next.js</option>
-                    <option value="React.js">React.js</option>
-                    <option value="Full Stack">Full Stack</option>
-                    <option value="AI / Gen-AI">AI / Gen-AI</option>
-                    <option value="Other">Other</option>
-                  </select>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newProjectCategory}
+                      onChange={(e) => setNewProjectCategory(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addProjectCategory();
+                        }
+                      }}
+                      placeholder="Enter a category name"
+                      className="min-w-0 flex-1 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={addProjectCategory}
+                      className="rounded-xl glass-pill px-4 py-2 text-xs font-mono text-zinc-300 hover:text-white"
+                    >
+                      Add
+                    </button>
+                  </div>
                 </div>
               </div>
 
