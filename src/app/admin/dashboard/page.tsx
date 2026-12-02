@@ -40,6 +40,7 @@ type AdminTab = "overview" | "profile" | "projects" | "skills" | "timeline" | "m
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [isSidebarVisible, setIsSidebarVisible] = useState(true);
   const [loading, setLoading] = useState(true);
   const [adminUser, setAdminUser] = useState<{ fullName?: string; email?: string } | null>(null);
 
@@ -670,7 +671,11 @@ export default function AdminDashboardPage() {
   return (
     <div className="min-h-screen bg-[#070709] text-zinc-100 flex flex-col md:flex-row selection:bg-purple-600/30">
       {/* Sidebar Navigation */}
-      <aside className="w-full md:w-64 bg-[#0a0a0f] border-r border-white/10 flex flex-col justify-between shrink-0 p-4">
+      <aside
+        id="admin-sidebar"
+        hidden={!isSidebarVisible}
+        className="w-full md:w-64 bg-[#0a0a0f] border-r border-white/10 flex flex-col justify-between shrink-0 p-4"
+      >
         <div>
           {/* Admin Header */}
           <div className="p-3 mb-6 border-b border-white/10 flex items-center justify-between">
@@ -680,14 +685,27 @@ export default function AdminDashboardPage() {
               </div>
               <h2 className="text-sm font-bold text-white tracking-tight">Siddhesh Korade</h2>
             </div>
-            <Link
-              href="/"
-              target="_blank"
-              className="p-1.5 rounded-lg glass-pill text-zinc-400 hover:text-white"
-              title="View Live Portfolio"
-            >
-              <ExternalLink className="w-4 h-4" />
-            </Link>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setIsSidebarVisible(false)}
+                className="p-1.5 rounded-lg glass-pill text-zinc-400 hover:text-white"
+                title="Hide menu"
+                aria-label="Hide admin menu"
+                aria-expanded={isSidebarVisible}
+                aria-controls="admin-sidebar"
+              >
+                <EyeOff className="w-4 h-4" />
+              </button>
+              <Link
+                href="/"
+                target="_blank"
+                className="p-1.5 rounded-lg glass-pill text-zinc-400 hover:text-white"
+                title="View Live Portfolio"
+              >
+                <ExternalLink className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
 
           {/* Nav List */}
@@ -753,6 +771,20 @@ export default function AdminDashboardPage() {
 
       {/* Main Content Area */}
       <main className="flex-1 p-6 md:p-8 lg:p-10 overflow-y-auto max-h-screen">
+        {!isSidebarVisible && (
+          <button
+            type="button"
+            onClick={() => setIsSidebarVisible(true)}
+            className="mb-6 flex items-center gap-2 rounded-xl glass-pill px-3 py-2 text-xs font-mono text-zinc-300 hover:text-white"
+            title="Show menu"
+            aria-label="Show admin menu"
+            aria-expanded={isSidebarVisible}
+            aria-controls="admin-sidebar"
+          >
+            <Eye className="w-4 h-4" />
+            <span>Show menu</span>
+          </button>
+        )}
         {/* Floating Notification */}
         {notice && (
           <div
