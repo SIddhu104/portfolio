@@ -31,7 +31,7 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-full glass-pill hover:bg-white/20 text-zinc-400 hover:text-white transition-colors"
+          className="absolute top-5 right-5 z-10 p-2 rounded-full glass-pill hover:bg-white/20 text-zinc-400 hover:text-white transition-colors"
           aria-label="Close modal"
         >
           <X className="w-5 h-5" />
