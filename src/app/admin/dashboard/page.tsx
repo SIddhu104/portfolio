@@ -25,6 +25,7 @@ import {
   FileText,
   Upload,
   Image as ImageIcon,
+  Menu,
   X,
 } from "lucide-react";
 import { IProfile, IProject, ISkill, ITimeline, IContactMessage, IWebsiteSettings } from "@/types";
@@ -673,8 +674,13 @@ export default function AdminDashboardPage() {
       {/* Sidebar Navigation */}
       <aside
         id="admin-sidebar"
-        hidden={!isSidebarVisible}
-        className="w-full md:w-64 bg-[#0a0a0f] border-r border-white/10 flex flex-col justify-between shrink-0 p-4"
+        aria-hidden={!isSidebarVisible}
+        inert={!isSidebarVisible}
+        className={`flex w-full shrink-0 flex-col justify-between overflow-x-hidden overflow-y-auto border-r border-white/10 bg-[#0a0a0f] transition-[max-height,width,padding,opacity,border-width] duration-300 ease-in-out motion-reduce:transition-none md:flex-none ${
+          isSidebarVisible
+            ? "max-h-screen p-4 opacity-100 md:w-64"
+            : "pointer-events-none max-h-0 p-0 opacity-0 md:w-0 md:border-r-0"
+        }`}
       >
         <div>
           {/* Admin Header */}
@@ -695,7 +701,7 @@ export default function AdminDashboardPage() {
                 aria-expanded={isSidebarVisible}
                 aria-controls="admin-sidebar"
               >
-                <EyeOff className="w-4 h-4" />
+                <X className="w-4 h-4" />
               </button>
               <Link
                 href="/"
@@ -775,13 +781,13 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setIsSidebarVisible(true)}
-            className="mb-6 flex items-center gap-2 rounded-xl glass-pill px-3 py-2 text-xs font-mono text-zinc-300 hover:text-white"
+            className="sidebar-menu-reveal mb-6 flex items-center gap-2 rounded-xl glass-pill px-3 py-2 text-xs font-mono text-zinc-300 hover:text-white"
             title="Show menu"
             aria-label="Show admin menu"
             aria-expanded={isSidebarVisible}
             aria-controls="admin-sidebar"
           >
-            <Eye className="w-4 h-4" />
+            <Menu className="w-4 h-4" />
             <span>Show menu</span>
           </button>
         )}
