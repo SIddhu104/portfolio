@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminFromRequest } from "@/lib/auth";
+import { connectDB } from "@/lib/db";
+import { ProjectImage } from "@/models/ProjectImage";
 import path from "path";
-import fs from "fs/promises";
+
+export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
   try {
@@ -36,19 +39,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Image exceeds 5MB limit." }, { status: 400 });
     }
 
-    // 5. Write to public/projects/project-{timestamp}{ext}
-    const saveExt = ext || ".jpg";
-    const fileName = `project-${Date.now()}${saveExt}`;
-    const projectsDir = path.join(process.cwd(), "public", "projects");
-    const filePath = path.join(projectsDir, fileName);
+    const db = await connectDB();
+    if (!db) {
+      return NextResponse.json(
+        { error: "Image storage is unavailable. Check the MongoDB configuration." },
+        { status: 503 }
+      );
+    }
 
-    await fs.mkdir(projectsDir, { recursive: true });
-
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    await fs.writeFile(filePath, buffer);
-
-    const url = `/projects/${fileName}`;
+    const contentTypes: Record<string, string> = {
+      ".jpg": "image/jpeg",
+      ".jpeg": "image/jpeg",
+      ".png": "image/png",
+      ".webp": "image/webp",
+    };
+    const image = await ProjectImage.create({
+      contentType: contentTypes[ext] || file.type,
+      data: Buffer.from(await file.arrayBuffer()),
+    });
+    const url = `/api/upload/project-image/${image.id}`;
 
     return NextResponse.json({
       success: true,

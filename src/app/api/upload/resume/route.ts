@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminFromRequest } from "@/lib/auth";
+import { connectDB } from "@/lib/db";
 import { updateProfileData } from "@/lib/data-service";
-import path from "path";
-import fs from "fs/promises";
+import { StoredFile } from "@/models/StoredFile";
+
+export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,7 +26,10 @@ export async function POST(req: NextRequest) {
     const isPdfName = file.name.toLowerCase().endsWith(".pdf");
     const isPdfType = file.type === "application/pdf" || file.type === "";
     if (!isPdfName && !isPdfType) {
-      return NextResponse.json({ error: "Invalid file type. Only PDF files (.pdf) are allowed." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid file type. Only PDF files (.pdf) are allowed." },
+        { status: 400 }
+      );
     }
 
     // 4. Maximum size check (10MB limit)
@@ -33,19 +38,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "File exceeds 10MB limit." }, { status: 400 });
     }
 
-    // 5. Convert file to buffer and write to public/resume.pdf
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    // 5. Save PDF to MongoDB (works on read-only serverless filesystems like Vercel)
+    const db = await connectDB();
+    if (!db) {
+      return NextResponse.json(
+        { error: "Resume storage is unavailable. Check the MongoDB configuration." },
+        { status: 503 }
+      );
+    }
 
-    const publicDir = path.join(process.cwd(), "public");
-    const resumePath = path.join(publicDir, "resume.pdf");
+    const stored = await StoredFile.create({
+      filename: "resume.pdf",
+      contentType: "application/pdf",
+      data: Buffer.from(await file.arrayBuffer()),
+    });
 
-    // Ensure public folder exists
-    await fs.mkdir(publicDir, { recursive: true });
-    await fs.writeFile(resumePath, buffer);
-
-    // 6. Update profile resume URL with timestamp cache buster
-    const resumeUrl = `/resume.pdf?v=${Date.now()}`;
+    // 6. Update profile resumeUrl
+    const resumeUrl = `/api/upload/resume/${stored.id}`;
     await updateProfileData({ resumeUrl });
 
     return NextResponse.json({

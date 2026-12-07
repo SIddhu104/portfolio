@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminFromRequest } from "@/lib/auth";
+import { connectDB } from "@/lib/db";
 import { updateProfileData } from "@/lib/data-service";
+import { StoredFile } from "@/models/StoredFile";
 import path from "path";
-import fs from "fs/promises";
+
+export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
   try {
@@ -37,21 +40,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Image exceeds 5MB limit." }, { status: 400 });
     }
 
-    // 5. Convert file to buffer and write to public/profile-avatar.jpg
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    // 5. Save image to MongoDB (works on read-only serverless filesystems like Vercel)
+    const db = await connectDB();
+    if (!db) {
+      return NextResponse.json(
+        { error: "Image storage is unavailable. Check the MongoDB configuration." },
+        { status: 503 }
+      );
+    }
 
-    const publicDir = path.join(process.cwd(), "public");
-    // Keep original extension
-    const saveExt = ext || ".jpg";
-    const fileName = `profile-avatar${saveExt}`;
-    const filePath = path.join(publicDir, fileName);
+    const contentTypes: Record<string, string> = {
+      ".jpg": "image/jpeg",
+      ".jpeg": "image/jpeg",
+      ".png": "image/png",
+      ".webp": "image/webp",
+    };
 
-    await fs.mkdir(publicDir, { recursive: true });
-    await fs.writeFile(filePath, buffer);
+    const stored = await StoredFile.create({
+      filename: file.name || `profile-avatar${ext || ".jpg"}`,
+      contentType: contentTypes[ext] || file.type || "image/jpeg",
+      data: Buffer.from(await file.arrayBuffer()),
+    });
 
-    // 6. Update profile avatarUrl with timestamp cache buster
-    const avatarUrl = `/${fileName}?v=${Date.now()}`;
+    // 6. Update profile avatarUrl
+    const avatarUrl = `/api/upload/profile/${stored.id}`;
     await updateProfileData({ avatarUrl });
 
     return NextResponse.json({
