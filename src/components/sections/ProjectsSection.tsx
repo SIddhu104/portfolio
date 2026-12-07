@@ -120,53 +120,50 @@ export default function ProjectsSection({
               {/* Card Header & Visual Thumbnail */}
               <div>
                 <div
-                  className="h-44 w-full relative overflow-hidden p-6 flex flex-col justify-between"
+                  className="h-44 w-full relative overflow-hidden"
                   style={getThumbnailStyle(
                     project.thumbnail,
                     "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #0f172a 100%)"
                   )}
                 >
-                  <div className="flex items-start justify-between gap-2 z-10">
-                    <div className="flex flex-wrap gap-1.5">
-                      {project.categories?.map((category) => (
-                        <span
-                          key={category}
-                          className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[11px] font-mono text-white/90 border border-white/10"
-                        >
-                          {category}
-                        </span>
-                      ))}
-                    </div>
-                    {project.isFeatured && (
-                      <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-500/30 backdrop-blur-md text-[11px] font-mono text-purple-200 border border-purple-400/30">
-                        <Sparkles className="w-3 h-3 text-purple-300" />
-                        Featured
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="z-10">
-                    <h3 className="text-xl font-bold text-white tracking-tight group-hover:translate-x-1 transition-transform">
-                      {project.title}
-                    </h3>
-                    {project.subtitle && (
-                      <p className="text-xs text-white/80 font-mono mt-0.5">{project.subtitle}</p>
-                    )}
-                  </div>
-
-                  {/* Aesthetic gradient overlay */}
+                  {/* Subtle bottom edge blend into card body */}
                   <div
-                    className={`absolute inset-0 bg-gradient-to-t from-[#0d0e12] ${
-                      isImageThumbnail(project.thumbnail)
-                        ? "via-[#0d0e12]/45 to-black/25 opacity-95"
-                        : "via-transparent to-transparent opacity-80"
+                    className={`absolute inset-0 bg-gradient-to-t from-[#0d0e12] via-transparent to-transparent ${
+                      isImageThumbnail(project.thumbnail) ? "opacity-55" : "opacity-80"
                     }`}
                   />
                 </div>
 
                 {/* Card Content */}
                 <div className="p-6">
-                  <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed line-clamp-3 mb-4">
+                  {/* Categories & Featured badge integrated in card body */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      {project.categories?.map((category) => (
+                        <span
+                          key={category}
+                          className="px-2.5 py-0.5 rounded-full bg-white/[0.06] text-[11px] font-mono text-zinc-200 border border-white/10"
+                        >
+                          {category}
+                        </span>
+                      ))}
+                    </div>
+                    {project.isFeatured && (
+                      <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-purple-500/20 text-[11px] font-mono text-purple-200 border border-purple-400/30 shrink-0">
+                        <Sparkles className="w-3 h-3 text-purple-300" />
+                        Featured
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className="text-xl font-bold text-white tracking-tight group-hover:translate-x-1 transition-transform">
+                    {project.title}
+                  </h3>
+                  {project.subtitle && (
+                    <p className="text-xs text-zinc-400 font-mono mt-1 mb-3">{project.subtitle}</p>
+                  )}
+
+                  <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed line-clamp-3 mb-4 mt-2">
                     {project.description}
                   </p>
 
