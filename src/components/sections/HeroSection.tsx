@@ -175,23 +175,37 @@ export default function HeroSection({
                     : "md:grid-cols-3"
               }`}
             >
-              {secondaryLeft && (
-                <div
-                  onClick={() => onOpenProjectModal(secondaryLeft)}
-                  className="glass-panel glass-panel-hover rounded-2xl p-5 cursor-pointer flex flex-col justify-between min-h-[170px]"
-                >
-                  <div>
-                    <span className="text-xs font-mono tracking-wider text-zinc-500 uppercase block">
-                      [{secondaryLeft.title}]
-                    </span>
-                    <p className="mt-2 text-xs text-zinc-400 line-clamp-2">{secondaryLeft.description}</p>
-                  </div>
-                  <div className="flex items-center justify-between text-xs font-mono text-zinc-400 pt-4">
-                    <span>{secondaryLeft.subtitle || "Full-Stack Project"}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </div>
-                </div>
-              )}
+              {[
+                { project: secondaryLeft, fallbackSubtitle: "Full-Stack Project" },
+              ]
+                .filter((item): item is { project: IProject; fallbackSubtitle: string } => Boolean(item.project))
+                .map(({ project, fallbackSubtitle }) => {
+                  const hasImage = isImageThumbnail(project.thumbnail);
+                  return (
+                    <div
+                      key={project._id || project.title}
+                      onClick={() => onOpenProjectModal(project)}
+                      className="glass-panel glass-panel-hover relative overflow-hidden rounded-2xl p-5 cursor-pointer flex flex-col justify-between min-h-[170px]"
+                      style={hasImage ? getThumbnailStyle(project.thumbnail) : undefined}
+                    >
+                      {hasImage && (
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#0d0e12]/95 via-[#0d0e12]/70 to-[#0d0e12]/45" />
+                      )}
+                      <div className="relative z-10">
+                        <span className={`text-xs font-mono tracking-wider uppercase block ${hasImage ? "text-zinc-200" : "text-zinc-500"}`}>
+                          [{project.title}]
+                        </span>
+                        <p className={`mt-2 text-xs line-clamp-2 ${hasImage ? "text-zinc-200" : "text-zinc-400"}`}>
+                          {project.description}
+                        </p>
+                      </div>
+                      <div className={`relative z-10 flex items-center justify-between text-xs font-mono pt-4 ${hasImage ? "text-zinc-200" : "text-zinc-400"}`}>
+                        <span>{project.subtitle || fallbackSubtitle}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </div>
+                    </div>
+                  );
+                })}
 
               {primaryFeatured && (
                 <div
@@ -232,23 +246,37 @@ export default function HeroSection({
                 </div>
               )}
 
-              {secondaryRight && (
-                <div
-                  onClick={() => onOpenProjectModal(secondaryRight)}
-                  className="glass-panel glass-panel-hover rounded-2xl p-5 cursor-pointer flex flex-col justify-between min-h-[170px]"
-                >
-                  <div>
-                    <span className="text-xs font-mono tracking-wider text-zinc-500 uppercase block">
-                      [{secondaryRight.title}]
-                    </span>
-                    <p className="mt-2 text-xs text-zinc-400 line-clamp-2">{secondaryRight.description}</p>
-                  </div>
-                  <div className="flex items-center justify-between text-xs font-mono text-zinc-400 pt-4">
-                    <span>{secondaryRight.subtitle || "Highlighted Project"}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </div>
-                </div>
-              )}
+              {[
+                { project: secondaryRight, fallbackSubtitle: "Highlighted Project" },
+              ]
+                .filter((item): item is { project: IProject; fallbackSubtitle: string } => Boolean(item.project))
+                .map(({ project, fallbackSubtitle }) => {
+                  const hasImage = isImageThumbnail(project.thumbnail);
+                  return (
+                    <div
+                      key={project._id || project.title}
+                      onClick={() => onOpenProjectModal(project)}
+                      className="glass-panel glass-panel-hover relative overflow-hidden rounded-2xl p-5 cursor-pointer flex flex-col justify-between min-h-[170px]"
+                      style={hasImage ? getThumbnailStyle(project.thumbnail) : undefined}
+                    >
+                      {hasImage && (
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#0d0e12]/95 via-[#0d0e12]/70 to-[#0d0e12]/45" />
+                      )}
+                      <div className="relative z-10">
+                        <span className={`text-xs font-mono tracking-wider uppercase block ${hasImage ? "text-zinc-200" : "text-zinc-500"}`}>
+                          [{project.title}]
+                        </span>
+                        <p className={`mt-2 text-xs line-clamp-2 ${hasImage ? "text-zinc-200" : "text-zinc-400"}`}>
+                          {project.description}
+                        </p>
+                      </div>
+                      <div className={`relative z-10 flex items-center justify-between text-xs font-mono pt-4 ${hasImage ? "text-zinc-200" : "text-zinc-400"}`}>
+                        <span>{project.subtitle || fallbackSubtitle}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </div>
+                    </div>
+                  );
+                })}
             </div>
           </div>
         )}
